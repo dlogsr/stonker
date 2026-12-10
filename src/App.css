@@ -1583,3 +1583,115 @@ a.feed-text:hover {
   font-size: 0.65rem;
   color: var(--blue);
 }
+
+/* ===== 23/5 Market session ===== */
+.market-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px 12px;
+  padding: 5px 8px;
+  font-size: 0.6rem;
+  color: var(--text-muted);
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border);
+}
+
+.market-status-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.market-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text-muted);
+}
+
+.market-status-label {
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.market-status-note {
+  font-size: 0.55rem;
+  opacity: 0.8;
+}
+
+.market-status.session-regular {
+  color: var(--green);
+  background: var(--green-bg);
+}
+
+.market-status.session-regular .market-status-dot {
+  background: var(--green);
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+.market-status.session-regular .market-status-label {
+  font-size: 0.65rem;
+}
+
+.market-status.session-pre .market-status-dot,
+.market-status.session-post .market-status-dot {
+  background: #f59e0b;
+}
+
+.market-status.session-overnight .market-status-dot {
+  background: #8b5cf6;
+}
+
+.stock-ext {
+  display: block;
+  font-size: 0.55rem;
+  font-weight: 500;
+  line-height: 1.2;
+  opacity: 0.7;
+  font-variant-numeric: tabular-nums;
+}
+
+.stock-ext.up { color: var(--green); }
+.stock-ext.dn { color: var(--red); }
+
+/* ===== In the news ===== */
+.detail-news {
+  margin-top: 6px;
+}
+
+.news-item {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 4px 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.news-item:hover .news-title {
+  color: var(--blue);
+}
+
+.news-title {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.3;
+}
+
+.news-blurb {
+  font-size: 0.65rem;
+  color: var(--text-secondary);
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.news-meta {
+  font-size: 0.58rem;
+  color: var(--text-muted);
+}

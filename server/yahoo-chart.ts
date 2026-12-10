@@ -42,7 +42,7 @@ async function getYahooCrumb(): Promise<{ crumb: string; cookie: string } | null
 export interface ChartPoint {
   t: number;
   p: number;
-  phase: 'pre' | 'regular' | 'post';
+  phase: 'overnight' | 'pre' | 'regular' | 'post';
 }
 
 export interface YahooChartResult {
@@ -63,6 +63,8 @@ export interface YahooChartResult {
   chart: ChartPoint[];
   afterHoursChange: number;
   afterHoursPercent: number;
+  extendedSession: 'pre' | 'post' | 'overnight' | null;
+  extendedPrice: number | null;
 }
 
 export interface HistoricalChanges {
@@ -102,23 +104,16 @@ export async function fetchYahooChart(symbol: string, timeScale: string = '1D'):
   const changePercent = previousClose ? (change / previousClose) * 100 : 0;
 
   const isIntraday = timeScale === '1D';
-  const tradingPeriod = meta.currentTradingPeriod ?? {};
-  const regularStart = tradingPeriod.regular?.start ?? 0;
-  const regularEnd = tradingPeriod.regular?.end ?? 0;
+  const classify = buildPhaseClassifier(meta);
 
   const chart: ChartPoint[] = [];
   for (let i = 0; i < timestamps.length; i++) {
     if (closes[i] == null) continue;
     const t = timestamps[i];
-    let phase: 'pre' | 'regular' | 'post' = 'regular';
-    if (isIntraday) {
-      if (t < regularStart) phase = 'pre';
-      else if (t >= regularEnd) phase = 'post';
-    }
-    chart.push({ t, p: closes[i]!, phase });
+    chart.push({ t, p: closes[i]!, phase: isIntraday ? classify(t) : 'regular' });
   }
 
-  const { afterHoursChange, afterHoursPercent } = computeAfterHours(chart, previousClose);
+  const ext = computeExtended(chart, previousClose, price);
 
   return {
     symbol: meta.symbol ?? symbol,
@@ -136,34 +131,66 @@ export async function fetchYahooChart(symbol: string, timeScale: string = '1D'):
     fiftyTwoWeekHigh: meta.fiftyTwoWeekHigh,
     fiftyTwoWeekLow: meta.fiftyTwoWeekLow,
     chart,
-    afterHoursChange,
-    afterHoursPercent,
+    afterHoursChange: ext.change,
+    afterHoursPercent: ext.percent,
+    extendedSession: ext.session,
+    extendedPrice: ext.price,
   };
 }
 
-function computeAfterHours(chart: ChartPoint[], previousClose: number): { afterHoursChange: number; afterHoursPercent: number } {
-  const regularPoints = chart.filter(p => p.phase === 'regular');
-  const postPoints = chart.filter(p => p.phase === 'post');
-  const prePoints = chart.filter(p => p.phase === 'pre');
+type Phase = ChartPoint['phase'];
 
-  if (postPoints.length > 0 && regularPoints.length > 0) {
-    const lastRegular = regularPoints[regularPoints.length - 1].p;
-    const lastPost = postPoints[postPoints.length - 1].p;
-    const diff = lastPost - lastRegular;
-    return {
-      afterHoursChange: diff,
-      afterHoursPercent: lastRegular ? (diff / lastRegular) * 100 : 0,
-    };
+// meta.tradingPeriods describes the day(s) the bars belong to; currentTradingPeriod
+// points at the *next* session when markets are closed, which mislabels the data.
+function buildPhaseClassifier(meta: any): (t: number) => Phase {
+  const tp = meta.tradingPeriods;
+  const days: { preStart: number; regStart: number; regEnd: number; postEnd: number }[] = [];
+  if (tp?.regular) {
+    tp.regular.forEach((arr: any[], i: number) => {
+      const reg = arr?.[0];
+      if (!reg) return;
+      days.push({
+        preStart: tp.pre?.[i]?.[0]?.start ?? reg.start,
+        regStart: reg.start,
+        regEnd: reg.end,
+        postEnd: tp.post?.[i]?.[0]?.end ?? reg.end,
+      });
+    });
   }
-  if (prePoints.length > 0 && previousClose > 0) {
-    const lastPre = prePoints[prePoints.length - 1].p;
-    const diff = lastPre - previousClose;
-    return {
-      afterHoursChange: diff,
-      afterHoursPercent: (diff / previousClose) * 100,
-    };
+  if (days.length === 0) {
+    const cur = meta.currentTradingPeriod ?? {};
+    if (cur.regular) {
+      days.push({
+        preStart: cur.pre?.start ?? cur.regular.start,
+        regStart: cur.regular.start,
+        regEnd: cur.regular.end,
+        postEnd: cur.post?.end ?? cur.regular.end,
+      });
+    }
   }
-  return { afterHoursChange: 0, afterHoursPercent: 0 };
+  return (t: number): Phase => {
+    for (const d of days) {
+      if (t >= d.regStart && t < d.regEnd) return 'regular';
+      if (t >= d.preStart && t < d.regStart) return 'pre';
+      if (t >= d.regEnd && t < d.postEnd) return 'post';
+    }
+    // Outside any pre/regular/post window: the overnight (23/5) session
+    return days.length ? 'overnight' : 'regular';
+  };
+}
+
+// Move of the most recent extended-hours print vs the last regular close
+function computeExtended(chart: ChartPoint[], previousClose: number, regularPrice: number) {
+  const none = { change: 0, percent: 0, session: null as null, price: null as null };
+  const last = chart[chart.length - 1];
+  if (!last || last.phase === 'regular') return none;
+
+  const regular = chart.filter(p => p.phase === 'regular');
+  const base = regular.length ? regularPrice || regular[regular.length - 1].p : previousClose;
+  if (!base) return none;
+
+  const diff = last.p - base;
+  return { change: diff, percent: (diff / base) * 100, session: last.phase, price: last.p };
 }
 
 export async function fetchHistoricalChanges(symbol: string): Promise<HistoricalChanges> {

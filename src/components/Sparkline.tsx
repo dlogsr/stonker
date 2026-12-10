@@ -60,6 +60,12 @@ function pickLabelIndices(points: ChartPoint[], timeScale: TimeScale): number[] 
         lastMonth = month;
       }
     }
+  } else if (timeScale === '1D' && points.some(p => p.phase !== 'regular') && points.some(p => p.phase === 'regular')) {
+    // Label the regular-session boundaries
+    const first = points.findIndex(p => p.phase === 'regular');
+    let lastReg = first;
+    points.forEach((p, i) => { if (p.phase === 'regular') lastReg = i; });
+    indices.push(first, lastReg);
   } else {
     // Evenly space 3-4 labels
     const count = 3;
@@ -90,7 +96,20 @@ export const Sparkline: React.FC<Props> = ({
   const range = maxP - minP || 1;
   const pad = 1;
 
-  const xScale = (i: number) => (i / (points.length - 1)) * width;
+  // 1D: weight regular-session time fully and squeeze pre/post/overnight so the
+  // real market hours dominate the chart even with 23/5 extended trading.
+  const xs: number[] = [0];
+  if (timeScale === '1D') {
+    for (let i = 1; i < points.length; i++) {
+      const dt = Math.min(points[i].t - points[i - 1].t, 600);
+      const w = points[i].phase === 'regular' && points[i - 1].phase === 'regular' ? 1 : 0.3;
+      xs.push(xs[i - 1] + dt * w);
+    }
+  } else {
+    for (let i = 1; i < points.length; i++) xs.push(i);
+  }
+  const xTotal = xs[xs.length - 1] || 1;
+  const xScale = (i: number) => (xs[i] / xTotal) * width;
   const yScale = (p: number) => chartH - pad - ((p - minP) / range) * (chartH - pad * 2);
 
   // Previous close baseline Y
@@ -122,6 +141,13 @@ export const Sparkline: React.FC<Props> = ({
   const isUp = lastPrice >= previousClose;
   const mainColor = isUp ? 'var(--green)' : 'var(--red)';
   const extColor = isUp ? 'rgba(34,197,94,0.35)' : 'rgba(239,68,68,0.35)';
+  const nightColor = isUp ? 'rgba(34,197,94,0.2)' : 'rgba(239,68,68,0.2)';
+
+  const regIdx = points.map((p, i) => (p.phase === 'regular' ? i : -1)).filter(i => i >= 0);
+  const hasExtended = regIdx.length < points.length;
+  const regBand = timeScale === '1D' && hasExtended && regIdx.length > 1
+    ? { x1: xScale(regIdx[0]), x2: xScale(regIdx[regIdx.length - 1]) }
+    : null;
 
   // Time labels
   const labelIndices = pickLabelIndices(points, timeScale);
@@ -135,6 +161,10 @@ export const Sparkline: React.FC<Props> = ({
       className="sparkline"
       style={{ overflow: 'visible' }}
     >
+      {/* Regular-session band */}
+      {regBand && (
+        <rect x={regBand.x1} y={0} width={regBand.x2 - regBand.x1} height={chartH} fill="rgba(148,163,184,0.07)" />
+      )}
       {/* Previous close reference line */}
       <line
         x1={0}
@@ -151,8 +181,9 @@ export const Sparkline: React.FC<Props> = ({
           key={i}
           d={seg.d}
           fill="none"
-          stroke={seg.phase === 'regular' ? mainColor : extColor}
+          stroke={seg.phase === 'regular' ? mainColor : seg.phase === 'overnight' ? nightColor : extColor}
           strokeWidth={seg.phase === 'regular' ? 1.5 : 1}
+          strokeDasharray={seg.phase === 'overnight' ? '2,2' : undefined}
           strokeLinecap="round"
           strokeLinejoin="round"
         />

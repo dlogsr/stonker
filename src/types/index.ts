@@ -1,7 +1,7 @@
 export interface ChartPoint {
   t: number;
   p: number;
-  phase: 'pre' | 'regular' | 'post';
+  phase: 'overnight' | 'pre' | 'regular' | 'post';
 }
 
 export interface StockQuote {
@@ -22,6 +22,8 @@ export interface StockQuote {
   chart?: ChartPoint[];
   afterHoursChange?: number;
   afterHoursPercent?: number;
+  extendedSession?: 'pre' | 'post' | 'overnight' | null;
+  extendedPrice?: number | null;
   weekChange?: number;
   monthChange?: number;
   signals?: string[];
@@ -31,8 +33,18 @@ export interface StockQuote {
 export type SortMode = 'default' | 'alpha' | 'pctChange' | 'dollarChange' | 'sentiment';
 export type TimeScale = '1D' | '1W' | '1M' | '1Y';
 
+export interface Headline {
+  title: string;
+  publisher: string;
+  url: string;
+  summary?: string;
+  publishedAt?: number;
+}
+
 export interface SentimentData {
   summary: string;
+  aiSummary?: string;
+  headlines?: Headline[];
   sentiment: 'bullish' | 'bearish' | 'neutral';
   sources: {
     type: 'news' | 'reddit' | 'stocktwits';
