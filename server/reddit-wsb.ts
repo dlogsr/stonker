@@ -22,6 +22,7 @@ export interface WsbBet {
   summary?: string;
   marketCap?: string;
   threadsUrl: string;
+  exchange?: string;
   sentiment: 'bullish' | 'bearish' | 'neutral';
   bullPct: number;
   price: number;
@@ -148,6 +149,7 @@ redditWsbRouter.get('/trending', async (req, res) => {
           threadsUrl: `https://www.reddit.com/r/wallstreetbets/search/?q=${encodeURIComponent('$' + r.ticker)}&restrict_sr=1&sort=top&t=week`,
           sentiment: bullPct >= 60 ? 'bullish' : bullPct <= 40 ? 'bearish' : 'neutral',
           bullPct,
+          exchange: chartData?.exchange,
           price: chartData?.price ?? 0,
           change: chartData?.change ?? 0,
           changePercent: chartData?.changePercent ?? 0,

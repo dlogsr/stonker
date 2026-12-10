@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { MemeBet } from '../hooks/useMemeBets';
 import { TimeScale } from '../types';
 import { Sparkline } from './Sparkline';
+import { googleFinanceUrl } from '../utils/googleFinance';
 
 interface Props {
   bets: MemeBet[];
@@ -112,7 +113,7 @@ export const MemeBets: React.FC<Props> = ({ bets, loading, error, onAddTicker, e
                   <div className="meme-row-top">
                     <a
                       className="meme-symbol meme-ticker-link"
-                      href={`https://www.google.com/finance/quote/${bet.symbol}:NASDAQ`}
+                      href={googleFinanceUrl(bet.symbol, bet.exchange)}
                       target="_blank"
                       rel="noopener noreferrer"
                       onClick={e => e.stopPropagation()}

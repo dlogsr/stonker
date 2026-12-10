@@ -1,4 +1,4 @@
-export type MarketSession = 'regular' | 'pre' | 'post' | 'overnight' | 'break' | 'closed';
+export type MarketSession = 'regular' | 'pre' | 'post' | 'overnight' | 'closed';
 
 export interface SessionInfo {
   session: MarketSession;
@@ -6,14 +6,13 @@ export interface SessionInfo {
   countdown: string;
 }
 
-// 23/5 schedule in US Eastern: overnight 9pm-4am (Sun 9pm through Fri 4am),
-// pre 4:00-9:30, regular 9:30-16:00, after-hours 16:00-20:00, 8-9pm break.
+// 23/5 schedule in US Eastern: overnight 8pm-4am (Sun 8pm through Fri 4am),
+// pre 4:00-9:30, regular 9:30-16:00, after-hours 16:00-20:00.
 // Exchange holidays are not modeled.
 const PRE = 4 * 60;
 const OPEN = 9 * 60 + 30;
 const CLOSE = 16 * 60;
 const POST_END = 20 * 60;
-const OVERNIGHT_START = 21 * 60;
 
 const etParts = new Intl.DateTimeFormat('en-US', {
   timeZone: 'America/New_York',
@@ -55,10 +54,9 @@ export function getMarketSession(now: Date = new Date()): SessionInfo {
   if (weekday && minutes >= OPEN && minutes < CLOSE) session = 'regular';
   else if (weekday && minutes >= PRE && minutes < OPEN) session = 'pre';
   else if (weekday && minutes >= CLOSE && minutes < POST_END) session = 'post';
-  else if (weekday && minutes >= POST_END && minutes < OVERNIGHT_START) session = day === 5 ? 'closed' : 'break';
+  else if (weekday && minutes >= POST_END) session = day === 5 ? 'closed' : 'overnight';
   else if (weekday && minutes < PRE) session = 'overnight';
-  else if (day === 0 && minutes >= OVERNIGHT_START) session = 'overnight';
-  else if (weekday && day !== 5 && minutes >= OVERNIGHT_START) session = 'overnight';
+  else if (day === 0 && minutes >= POST_END) session = 'overnight';
   else session = 'closed';
 
   const labels: Record<MarketSession, string> = {
@@ -66,7 +64,6 @@ export function getMarketSession(now: Date = new Date()): SessionInfo {
     pre: 'PRE-MARKET',
     post: 'AFTER-HOURS',
     overnight: 'OVERNIGHT',
-    break: 'BREAK',
     closed: 'CLOSED',
   };
 

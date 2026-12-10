@@ -10,6 +10,7 @@ import { authRouter } from './auth.js';
 import { financeRouter } from './google-finance.js';
 import { wsbRouter } from './wsb-trending.js';
 import { redditWsbRouter } from './reddit-wsb.js';
+import { applyOvernight } from './alpaca.js';
 import { fetchYahooChart, fetchHistoricalChanges, fetchEarningsDate, searchYahoo } from './yahoo-chart.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -94,6 +95,8 @@ app.get('/api/quotes', async (req, res) => {
     const quotes = results
       .filter((r): r is PromiseFulfilledResult<any> => r.status === 'fulfilled')
       .map(r => r.value);
+
+    await applyOvernight(quotes, timeScale);
 
     const errors = results
       .map((r, i) => r.status === 'rejected' ? symbols[i] : null)
