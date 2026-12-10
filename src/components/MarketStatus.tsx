@@ -1,14 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { getMarketSession } from '../utils/marketSession';
 
-const NOTES: Partial<Record<string, string>> = {
-  pre: 'Extended hours · headline price and tile color use the regular session',
-  post: 'Extended hours · headline price and tile color use the regular session',
-  overnight: 'Overnight quotes aren’t available from Yahoo · showing last after-hours price',
-  break: 'Overnight session resumes at 9pm ET',
-};
+const EXTENDED_NOTE = 'Extended hours \u00b7 headline price and tile color use the regular session';
 
-export const MarketStatus: React.FC = () => {
+export const MarketStatus: React.FC<{ overnightLive?: boolean }> = ({ overnightLive = false }) => {
   const [info, setInfo] = useState(() => getMarketSession());
 
   useEffect(() => {
@@ -17,7 +12,14 @@ export const MarketStatus: React.FC = () => {
   }, []);
 
   const isRegular = info.session === 'regular';
-  const note = NOTES[info.session];
+  const note =
+    info.session === 'pre' || info.session === 'post'
+      ? EXTENDED_NOTE
+      : info.session === 'overnight'
+        ? overnightLive
+          ? 'Overnight prices are indicative \u00b7 headline price and tile color use the regular session'
+          : 'Overnight prices unavailable \u00b7 showing last after-hours price'
+        : undefined;
 
   return (
     <div className={`market-status session-${info.session}`}>

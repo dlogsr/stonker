@@ -138,7 +138,7 @@ export const App: React.FC = () => {
           </button>
         </div>
 
-        <MarketStatus />
+        <MarketStatus overnightLive={[...stocks.values()].some(s => s.quote.extendedSession === 'overnight')} />
 
         <div className="time-scale-bar">
           {(['1D', '1W', '1M', '1Y'] as TimeScale[]).map(scale => (
