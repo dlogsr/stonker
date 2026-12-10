@@ -1655,3 +1655,43 @@ a.feed-text:hover {
 
 .stock-ext.up { color: var(--green); }
 .stock-ext.dn { color: var(--red); }
+
+/* ===== In the news ===== */
+.detail-news {
+  margin-top: 6px;
+}
+
+.news-item {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 4px 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.news-item:hover .news-title {
+  color: var(--blue);
+}
+
+.news-title {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.3;
+}
+
+.news-blurb {
+  font-size: 0.65rem;
+  color: var(--text-secondary);
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.news-meta {
+  font-size: 0.58rem;
+  color: var(--text-muted);
+}

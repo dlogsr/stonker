@@ -143,10 +143,32 @@ export const StockCard: React.FC<Props> = ({ data, onRemove, timeScale = '1D' })
             {quote.earningsDate && <Stat label="Earnings" value={quote.earningsDate} />}
           </div>
 
-          {sentiment && sentiment.sources.length > 0 && (
+          {sentiment?.headlines && sentiment.headlines.length > 0 && (
+            <div className="detail-news">
+              <div className="feed-title">In the news</div>
+              {sentiment.headlines.map((h, i) => (
+                <a
+                  key={i}
+                  className="news-item"
+                  href={h.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={e => e.stopPropagation()}
+                >
+                  <span className="news-title">{h.title}</span>
+                  {h.summary && <span className="news-blurb">{h.summary}</span>}
+                  <span className="news-meta">
+                    {h.publisher}{h.publishedAt ? ` \u00b7 ${timeAgo(h.publishedAt)}` : ''}
+                  </span>
+                </a>
+              ))}
+            </div>
+          )}
+
+          {sentiment && sentiment.sources.some(src => src.type !== 'news') && (
             <div className="detail-feed">
               <div className="feed-title">Recent chatter</div>
-              {sentiment.sources.slice(0, 8).map((src, i) => (
+              {sentiment.sources.filter(src => src.type !== 'news').slice(0, 8).map((src, i) => (
                 <div key={i} className={`feed-item feed-${src.sentiment}`}>
                   <span className={`feed-badge badge-${src.type}`}>{src.type === 'stocktwits' ? 'ST' : src.type === 'reddit' ? 'WSB' : 'News'}</span>
                   {src.url ? (
@@ -174,6 +196,14 @@ export const StockCard: React.FC<Props> = ({ data, onRemove, timeScale = '1D' })
     </div>
   );
 };
+
+function timeAgo(epoch?: number): string {
+  if (!epoch) return '';
+  const mins = Math.max(1, Math.round((Date.now() / 1000 - epoch) / 60));
+  if (mins < 60) return `${mins}m ago`;
+  if (mins < 1440) return `${Math.round(mins / 60)}h ago`;
+  return `${Math.round(mins / 1440)}d ago`;
+}
 
 const Stat: React.FC<{ label: string; value: string }> = ({ label, value }) => (
   <div className="stat">
