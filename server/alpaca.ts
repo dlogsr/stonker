@@ -4,6 +4,7 @@
 
 const SNAPSHOT_URL = 'https://data.alpaca.markets/v2/stocks/snapshots';
 const CACHE_MS = 60_000;
+const MAX_AGE_S = 8.5 * 3600; // longer than the 8h session: the trade is from an earlier night
 
 export interface OvernightPrice {
   price: number;
@@ -68,7 +69,7 @@ export async function fetchOvernightPrices(symbols: string[]): Promise<Map<strin
         'APCA-API-SECRET-KEY': process.env.ALPACA_SECRET_KEY!,
         Accept: 'application/json',
       },
-      signal: AbortSignal.timeout(6000),
+      signal: AbortSignal.timeout(3000),
     });
     if (!res.ok) {
       console.warn(`[alpaca] snapshots returned ${res.status}: ${(await res.text().catch(() => '')).slice(0, 200)}`);
@@ -105,7 +106,7 @@ export async function applyOvernight(quotes: QuoteLike[], timeScale: string): Pr
 
   for (const q of quotes) {
     const o = prices.get(q.symbol.toUpperCase());
-    if (!o || !q.price) continue;
+    if (!o || !q.price || Date.now() / 1000 - o.t > MAX_AGE_S) continue;
     const diff = o.price - q.price;
     q.afterHoursChange = diff;
     q.afterHoursPercent = (diff / q.price) * 100;
