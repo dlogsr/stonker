@@ -4,6 +4,7 @@ import { StockCard } from './components/StockCard';
 import { AddStock } from './components/AddStock';
 import { ImportModal } from './components/ImportModal';
 import { MemeBets } from './components/MemeBets';
+import { MarketStatus } from './components/MarketStatus';
 import { useWatchlist } from './hooks/useWatchlist';
 import { useStockData } from './hooks/useStockData';
 import { useAuth } from './hooks/useAuth';
@@ -136,6 +137,8 @@ export const App: React.FC = () => {
             CRAZY MEME BETS
           </button>
         </div>
+
+        <MarketStatus />
 
         <div className="time-scale-bar">
           {(['1D', '1W', '1M', '1Y'] as TimeScale[]).map(scale => (

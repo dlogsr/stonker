@@ -1,7 +1,7 @@
 export interface ChartPoint {
   t: number;
   p: number;
-  phase: 'pre' | 'regular' | 'post';
+  phase: 'overnight' | 'pre' | 'regular' | 'post';
 }
 
 export interface StockQuote {
@@ -22,6 +22,8 @@ export interface StockQuote {
   chart?: ChartPoint[];
   afterHoursChange?: number;
   afterHoursPercent?: number;
+  extendedSession?: 'pre' | 'post' | 'overnight' | null;
+  extendedPrice?: number | null;
   weekChange?: number;
   monthChange?: number;
   signals?: string[];

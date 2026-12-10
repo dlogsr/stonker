@@ -25,6 +25,7 @@ export const StockCard: React.FC<Props> = ({ data, onRemove, timeScale = '1D' })
   // Row tinting: always based on overall day change
   const ahPct = quote.afterHoursPercent ?? 0;
   const hasSwing = Math.abs(ahPct) >= 0.5;
+  const extLabel = quote.extendedSession === 'pre' ? 'PRE' : quote.extendedSession === 'overnight' ? 'NIGHT' : 'AH';
   const trendClass = isPositive ? 'trend-up' : 'trend-dn';
 
   const summary = useMemo(() => generateStockSummary(data), [data]);
@@ -67,6 +68,11 @@ export const StockCard: React.FC<Props> = ({ data, onRemove, timeScale = '1D' })
           <span className={`stock-delta ${isPositive ? 'up' : 'dn'}`}>
             {isPositive ? '+' : ''}{quote.change.toFixed(2)} ({isPositive ? '+' : ''}{quote.changePercent.toFixed(2)}%)
           </span>
+          {quote.extendedSession && quote.extendedPrice != null && (
+            <span className={`stock-ext ${ahPct >= 0 ? 'up' : 'dn'}`}>
+              {extLabel} ${quote.extendedPrice.toFixed(2)}
+            </span>
+          )}
         </div>
 
         <button
@@ -87,7 +93,7 @@ export const StockCard: React.FC<Props> = ({ data, onRemove, timeScale = '1D' })
         </span>
         {hasSwing && (
           <span className={`ind-chip ${ahPct > 0 ? 'ind-up' : 'ind-dn'}`}>
-            AH {fmtPct(ahPct)}
+            {extLabel} {fmtPct(ahPct)}
           </span>
         )}
         {quote.signals?.map(sig => (
