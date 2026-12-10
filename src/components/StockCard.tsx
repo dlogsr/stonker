@@ -2,19 +2,12 @@ import React, { useState, useMemo } from 'react';
 import { StockData, TimeScale } from '../types';
 import { Sparkline } from './Sparkline';
 import { generateStockSummary } from '../utils/stockSummary';
+import { googleFinanceUrl } from '../utils/googleFinance';
 
 interface Props {
   data: StockData;
   onRemove: (symbol: string) => void;
   timeScale?: TimeScale;
-}
-
-function googleExchange(yahooExchange?: string): string {
-  const e = yahooExchange ?? '';
-  if (/nasdaq/i.test(e)) return 'NASDAQ';
-  if (/arca/i.test(e)) return 'NYSEARCA';
-  if (/nyse/i.test(e)) return 'NYSE';
-  return 'NASDAQ';
 }
 
 export const StockCard: React.FC<Props> = ({ data, onRemove, timeScale = '1D' }) => {
@@ -43,7 +36,7 @@ export const StockCard: React.FC<Props> = ({ data, onRemove, timeScale = '1D' })
         <div className="stock-row-left">
           <a
             className="stock-ticker ticker-link"
-            href={`https://www.google.com/finance/quote/${quote.symbol}:${googleExchange(quote.exchange)}`}
+            href={googleFinanceUrl(quote.symbol, quote.exchange)}
             target="_blank"
             rel="noopener noreferrer"
             onClick={e => e.stopPropagation()}

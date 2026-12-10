@@ -9,6 +9,7 @@ interface MemeBet {
   name: string;
   trendScore: number;
   summary: string;
+  exchange?: string;
   sentiment: 'bullish' | 'bearish' | 'neutral';
   bullPct: number;
   watchers: number;
@@ -72,6 +73,7 @@ wsbRouter.get('/trending', async (req, res) => {
           beta: f.Beta ? Number(f.Beta) : undefined,
           peRatio: f.PERatio ? Number(f.PERatio) : undefined,
           marketCap: formatMktCap(f.MarketCap),
+          exchange: chartData?.exchange,
           // Price + chart from Yahoo
           price: chartData?.price ?? 0,
           change: chartData?.change ?? 0,

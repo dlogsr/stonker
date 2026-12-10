@@ -9,6 +9,7 @@ export interface MemeBet {
   trendScore: number;
   summary?: string;
   threadsUrl?: string;
+  exchange?: string;
   sentiment: 'bullish' | 'bearish' | 'neutral';
   bullPct: number;
   watchers?: number;
