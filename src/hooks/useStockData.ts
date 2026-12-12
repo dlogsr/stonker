@@ -96,12 +96,22 @@ export function useStockData(symbols: string[], timeScale: TimeScale = '1D') {
   useEffect(() => {
     if (symbols.length === 0) return;
 
-    const quoteInterval = setInterval(fetchQuotes, REFRESH_INTERVAL);
-    const sentimentInterval = setInterval(fetchAllSentiment, SENTIMENT_REFRESH_INTERVAL);
+    // Skip polling while the tab/app is hidden; catch up when it returns.
+    const visible = () => document.visibilityState !== 'hidden';
+    const quoteInterval = setInterval(() => { if (visible()) fetchQuotes(); }, REFRESH_INTERVAL);
+    const sentimentInterval = setInterval(() => { if (visible()) fetchAllSentiment(); }, SENTIMENT_REFRESH_INTERVAL);
+    let hiddenAt = 0;
+    const onVisibility = () => {
+      if (!visible()) { hiddenAt = Date.now(); return; }
+      if (hiddenAt && Date.now() - hiddenAt > REFRESH_INTERVAL) fetchQuotes();
+      hiddenAt = 0;
+    };
+    document.addEventListener('visibilitychange', onVisibility);
 
     return () => {
       clearInterval(quoteInterval);
       clearInterval(sentimentInterval);
+      document.removeEventListener('visibilitychange', onVisibility);
     };
   }, [symbols.join(','), fetchQuotes, fetchAllSentiment]); // eslint-disable-line react-hooks/exhaustive-deps
 

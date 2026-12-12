@@ -54,7 +54,9 @@ export function useMemeBets(source: 'stocktwits' | 'wsb', timeScale: TimeScale =
 
   useEffect(() => {
     fetch_();
-    const id = setInterval(fetch_, 5 * 60 * 1000);
+    const id = setInterval(() => {
+      if (document.visibilityState !== 'hidden') fetch_();
+    }, 5 * 60 * 1000);
     return () => clearInterval(id);
   }, [fetch_]);
 

@@ -41,6 +41,24 @@ async function getYahooCrumb(): Promise<{ crumb: string; cookie: string } | null
   }
 }
 
+// Short-lived response cache so repeated artifact/bot calls don't re-fetch
+// from Yahoo or re-send identical payloads. Also lets browsers/CDNs cache.
+const QUOTE_TTL_MS = 15_000;
+const OPTIONS_TTL_MS = 60_000;
+const MAX_CACHE_ENTRIES = 200;
+const proxyCache = new Map<string, { at: number; body: unknown }>();
+
+function cacheGet(key: string, ttl: number): unknown | null {
+  const hit = proxyCache.get(key);
+  return hit && Date.now() - hit.at < ttl ? hit.body : null;
+}
+function cacheSet(key: string, body: unknown) {
+  if (proxyCache.size >= MAX_CACHE_ENTRIES) {
+    proxyCache.delete(proxyCache.keys().next().value as string);
+  }
+  proxyCache.set(key, { at: Date.now(), body });
+}
+
 // Wide-open CORS for these proxy endpoints (called from Claude artifacts / iframes)
 proxyRouter.use(cors({ origin: '*' }));
 
@@ -49,6 +67,14 @@ proxyRouter.get('/quote', async (req, res) => {
   const ticker = (req.query.ticker as string)?.trim().toUpperCase();
   if (!ticker) {
     res.status(400).json({ error: 'ticker query param required' });
+    return;
+  }
+
+  const qKey = `quote:${ticker}`;
+  const qHit = cacheGet(qKey, QUOTE_TTL_MS);
+  if (qHit) {
+    res.set('Cache-Control', 'public, max-age=15');
+    res.json(qHit);
     return;
   }
 
@@ -80,7 +106,7 @@ proxyRouter.get('/quote', async (req, res) => {
     const change = price - previousClose;
     const changePercent = previousClose ? (change / previousClose) * 100 : 0;
 
-    res.json({
+    const quoteBody = {
       symbol: meta.symbol ?? ticker,
       name: meta.shortName || meta.longName || ticker,
       price,
@@ -94,7 +120,10 @@ proxyRouter.get('/quote', async (req, res) => {
       marketCap: meta.marketCap,
       fiftyTwoWeekHigh: meta.fiftyTwoWeekHigh,
       fiftyTwoWeekLow: meta.fiftyTwoWeekLow,
-    });
+    };
+    cacheSet(qKey, quoteBody);
+    res.set('Cache-Control', 'public, max-age=15');
+    res.json(quoteBody);
   } catch (err) {
     console.error(`Proxy quote error for ${ticker}:`, err);
     res.status(500).json({ error: 'Failed to fetch quote' });
@@ -111,6 +140,14 @@ proxyRouter.get('/options', async (req, res) => {
 
   // Optional: ?date=1234567890 to fetch a specific expiry
   const dateParam = req.query.date as string | undefined;
+
+  const oKey = `options:${ticker}:${dateParam ?? ''}`;
+  const oHit = cacheGet(oKey, OPTIONS_TTL_MS);
+  if (oHit) {
+    res.set('Cache-Control', 'public, max-age=60');
+    res.json(oHit);
+    return;
+  }
 
   try {
     // Try with crumb auth first (Yahoo increasingly requires it)
@@ -196,14 +233,17 @@ proxyRouter.get('/options', async (req, res) => {
       contractSymbol: c.contractSymbol,
     });
 
-    res.json({
+    const optionsBody = {
       symbol: quote.symbol ?? ticker,
       underlyingPrice: quote.regularMarketPrice,
       expirationDates,
       currentExpiry: options.expirationDate,
       calls: (options.calls ?? []).map(mapContract),
       puts: (options.puts ?? []).map(mapContract),
-    });
+    };
+    cacheSet(oKey, optionsBody);
+    res.set('Cache-Control', 'public, max-age=60');
+    res.json(optionsBody);
   } catch (err) {
     console.error(`[proxy/options] Unhandled error for ${ticker}:`, err);
     res.status(500).json({
