@@ -4,6 +4,7 @@ import express from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import cors from 'cors';
+import compression from 'compression';
 import session from 'express-session';
 import { fetchSentiment } from './sentiment.js';
 import { authRouter } from './auth.js';
@@ -35,6 +36,7 @@ app.use(cors({
   credentials: true,
 }));
 
+app.use(compression());
 app.use(express.json());
 
 if (isProd) {
